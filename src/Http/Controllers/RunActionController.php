@@ -3,13 +3,15 @@
 namespace Marshmallow\NovaActivity\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Marshmallow\NovaActivity\Models\NovaActivity;
+use Marshmallow\NovaActivity\Http\Controllers\Concerns\AuthorizesActivity;
 
 class RunActionController
 {
+    use AuthorizesActivity;
+
     public function __invoke($activity_id, Request $request)
     {
-        $comment = NovaActivity::find($activity_id);
-        $comment?->runAction($request->action);
+        $comment = $this->findAuthorizedActivity($activity_id, $request);
+        $comment->runAction($request->action);
     }
 }

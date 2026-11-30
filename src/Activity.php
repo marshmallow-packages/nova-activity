@@ -154,10 +154,7 @@ class Activity extends Field
         return $this->withMeta([
             'mentions' => collect($mentions)->map(function ($mention) {
                 if (array_key_exists('model', $mention)) {
-                    $mention['model'] = [
-                        'class' => get_class($mention['model']),
-                        'key' => $mention['model']->getKey(),
-                    ];
+                    $mention['model'] = Mention::forBrowser($mention['model']);
                 }
                 return $mention;
             })->toArray(),

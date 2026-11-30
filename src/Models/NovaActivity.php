@@ -5,6 +5,7 @@ namespace Marshmallow\NovaActivity\Models;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Marshmallow\NovaActivity\Activity;
+use Marshmallow\NovaActivity\Mention;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Marshmallow\NovaActivity\Events\ActivityPinned;
@@ -77,6 +78,12 @@ class NovaActivity extends Model
         $collection = collect();
         collect($this->mentions)->each(function ($mention) use (&$collection) {
             $class = Arr::get($mention, 'class');
+
+            // Older rows can hold a class that came from a request.
+            if (!Mention::isModelClass($class)) {
+                return;
+            }
+
             $model = $class::find(Arr::get($mention, 'key'));
             $collection->push($model);
         });
