@@ -3,6 +3,7 @@
 namespace Marshmallow\NovaActivity;
 
 use Laravel\Nova\Fields\Field;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Database\Eloquent\Model;
 use Marshmallow\NovaActivity\Models\NovaActivity;
 use Laravel\Nova\Http\Requests\UpdateResourceRequest;
@@ -71,7 +72,11 @@ class Activity extends Field
         $actions = is_array($actions) ? $actions : $actions();
         $actions = collect($actions)
             ->map(function ($action) {
-                return $action->toArray();
+                // The browser sends the action back when it is run. The token
+                // proves that the class in the action was set by this field.
+                return array_merge($action->toArray(), [
+                    'token' => Crypt::encryptString(get_class($action)),
+                ]);
             })->values()->toArray();
 
         return $this->withMeta([
