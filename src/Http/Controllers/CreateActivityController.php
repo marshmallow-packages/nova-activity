@@ -5,9 +5,11 @@ namespace Marshmallow\NovaActivity\Http\Controllers;
 use Exception;
 use Carbon\Carbon;
 use Laravel\Nova\Nova;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
+use Marshmallow\NovaActivity\Mention;
 use Marshmallow\NovaActivity\Events\ActivityCreated;
 
 class CreateActivityController
@@ -15,9 +17,11 @@ class CreateActivityController
     public function __invoke($resourceName, $resourceId, Request $request)
     {
         $resource = Nova::resourceForKey($resourceName);
+        abort_if(is_null($resource), 404);
         // Nova resolves detail/edit models without global scopes, so scoped
         // models (domain or state scopes) would 404 here if we kept them applied.
         $model = $resource::newModel()->newQueryWithoutScopes()->findOrFail($resourceId);
+        (new $resource($model))->authorizeToView($request);
         return $this->storeNewActivity($model, $request);
     }
 
@@ -54,14 +58,22 @@ class CreateActivityController
                 'user_' . $user->id => $quick_reply,
             ] : [];
 
+            $mention_data = [];
+
             if ($mentions) {
-                $mention_data = [];
                 $comment = Str::of($comment);
                 $available_mentions = is_array($mentions)
                     ? $mentions : json_decode($mentions, true);
                 collect($available_mentions)->each(function ($available_mention) use (&$mention_data, $comment) {
-                    if ($comment->contains("@{$available_mention['value']}")) {
-                        $mention_data[] = $available_mention['model'];
+                    if (!is_array($available_mention) || !$comment->contains('@' . Arr::get($available_mention, 'value'))) {
+                        return;
+                    }
+
+                    // The mentions come back from the browser. Only a model
+                    // that the field definition created is stored.
+                    $model = Mention::fromBrowser(Arr::get($available_mention, 'model'));
+                    if ($model) {
+                        $mention_data[] = $model;
                     }
                 });
             }
