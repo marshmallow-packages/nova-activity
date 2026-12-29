@@ -57,7 +57,7 @@ class ToggleTagAction
         }
 
         $comment->update([
-            'meta' => array_merge($comment->meta, [
+            'meta' => array_merge($comment->meta ?? [], [
                 'tags' => $tags,
             ]),
         ]);
